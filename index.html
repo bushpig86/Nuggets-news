@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>M365 Security Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:#eef0f3; --surface:#f9fafb; --surface2:#f2f4f6;
+    --border:#dde1e8; --border-h:#b8c0cc;
+    --accent:#0284c7; --accent2:#0369a1;
+    --warn:#d97706; --danger:#dc2626; --success:#059669; --purple:#7c3aed;
+    --text:#1e293b; --muted:#64748b; --dim:#94a3b8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;font-size:14px;min-height:100vh;}
+  .wrapper{max-width:1440px;margin:0 auto;padding:24px;}
+
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:12px;}
+  .logo-area{display:flex;align-items:center;gap:12px;}
+  .logo-icon{width:42px;height:42px;background:linear-gradient(135deg,var(--accent),var(--purple));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 2px 10px rgba(2,132,199,.2);flex-shrink:0;}
+  .logo-text h1{font-family:'Syne',sans-serif;font-size:19px;font-weight:800;letter-spacing:-.4px;}
+  .logo-text span{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:1.4px;text-transform:uppercase;}
+  .header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .last-updated{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);}
+  #ts{color:var(--accent);}
+  .refresh-btn{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;padding:8px 16px;border-radius:7px;font-family:'Syne',sans-serif;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;transition:opacity .2s,transform .1s;box-shadow:0 2px 8px rgba(2,132,199,.2);}
+  .refresh-btn:hover{opacity:.88;transform:translateY(-1px);}
+  .refresh-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+  .spin{animation:spin .9s linear infinite;display:inline-block;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .src-status{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:18px;}
+  .sbadge{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:3px 9px;border-radius:20px;border:1px solid var(--border);background:var(--surface);color:var(--muted);display:flex;align-items:center;gap:4px;white-space:nowrap;}
+  .sbadge .dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;background:var(--dim);}
+  .sbadge.loading .dot{background:var(--warn);animation:blink 1.2s infinite;}
+  .sbadge.ok .dot{background:var(--success);}
+  .sbadge.ok{color:#15803d;}
+  .sbadge.err .dot{background:var(--danger);}
+  .sbadge.err{color:var(--danger);}
+  .src-group-sep{font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);padding:3px 6px;align-self:center;}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+  .tabs{display:flex;gap:5px;margin-bottom:18px;flex-wrap:wrap;}
+  .tab{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:500;letter-spacing:.7px;text-transform:uppercase;padding:6px 12px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;transition:all .18s;}
+  .tab:hover{background:var(--surface);border-color:var(--border);color:var(--text);}
+  .tab.active{background:var(--surface);border-color:var(--border-h);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.05);}
+  .tab .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:middle;}
+
+  .stat-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:20px;}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 15px;display:flex;align-items:center;gap:10px;box-shadow:0 1px 3px rgba(0,0,0,.04);transition:border-color .2s,box-shadow .2s;}
+  .stat-card:hover{border-color:var(--border-h);box-shadow:0 3px 8px rgba(0,0,0,.07);}
+  .stat-icon{font-size:18px;flex-shrink:0;}
+  .stat-info label{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);display:block;margin-bottom:2px;}
+  .stat-info .val{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;line-height:1;}
+
+  .feed-grid{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start;}
+  @media(max-width:880px){.feed-grid{grid-template-columns:1fr;}}
+  .section-label{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:11px;display:flex;align-items:center;gap:8px;}
+  .section-label::after{content:'';flex:1;height:1px;background:var(--border);}
+
+  #feed{display:flex;flex-direction:column;gap:9px;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:15px 17px;position:relative;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.04);transition:border-color .18s,box-shadow .18s,transform .15s;animation:fadeIn .3s ease both;}
+  .card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:10px 0 0 10px;}
+  .card.c-security::before,.card.c-advisory::before{background:var(--danger);}
+  .card.c-warn::before{background:var(--warn);}
+  .card.c-feature::before,.card.c-microsoft::before{background:var(--accent);}
+  .card.c-mvp::before,.card.c-community::before{background:var(--purple);}
+  .card.c-default::before{background:var(--dim);}
+  .card:hover{border-color:var(--border-h);box-shadow:0 3px 10px rgba(0,0,0,.08);transform:translateY(-1px);}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  .card-tags{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:7px;}
+  .tag{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:500;letter-spacing:.3px;padding:2px 6px;border-radius:4px;text-transform:uppercase;}
+  .t-security{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;}
+  .t-advisory{background:#fffbeb;color:#b45309;border:1px solid #fde68a;}
+  .t-feature{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;}
+  .t-deprecation{background:#fffbeb;color:#b45309;border:1px solid #fde68a;}
+  .t-community{background:#faf5ff;color:#6d28d9;border:1px solid #e9d5ff;}
+  .t-mvp{background:#fdf4ff;color:#7c3aed;border:1px solid #e9d5ff;}
+  .t-microsoft{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;}
+  .t-cisa{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;}
+  .t-ncsc{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;}
+  .t-reddit{background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;}
+  .t-news{background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;}
+  .t-default{background:#f8fafc;color:#475569;border:1px solid #e2e8f0;}
+
+  .card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:6px;}
+  .card-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;line-height:1.4;color:var(--text);flex:1;}
+  .card-source{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);white-space:nowrap;flex-shrink:0;}
+  .card-body{font-size:12.5px;line-height:1.6;color:#475569;margin-bottom:9px;}
+  .card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .card-link{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--accent);text-decoration:none;}
+  .card-link:hover{color:var(--accent2);}
+  .card-date{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--dim);}
+
+  .sidebar{display:flex;flex-direction:column;gap:12px;}
+  .scard{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:15px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  .scard h3{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--text);margin-bottom:11px;}
+  .threat-item{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--border);}
+  .threat-item:last-child{border-bottom:none;padding-bottom:0;}
+  .threat-bw{flex:1;}
+  .threat-name{font-size:11px;color:var(--text);margin-bottom:4px;}
+  .threat-bar{height:4px;background:#e2e8f0;border-radius:2px;overflow:hidden;}
+  .threat-fill{height:100%;border-radius:2px;}
+  .threat-val{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);width:30px;text-align:right;}
+  .chk{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;color:#475569;line-height:1.5;}
+  .chk:last-child{border-bottom:none;padding-bottom:0;}
+
+  .src-section{margin-bottom:10px;}
+  .src-section-title{font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:var(--dim);margin-bottom:6px;}
+  .src-item{font-size:11.5px;color:#475569;line-height:1.4;margin-bottom:4px;}
+  .src-item strong{color:var(--text);}
+
+  .loading-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:50px 20px;gap:14px;color:var(--muted);text-align:center;}
+  .ring{width:44px;height:44px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;}
+  .loading-state p{font-family:'IBM Plex Mono',monospace;font-size:12px;}
+  .empty{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:30px;color:var(--muted);font-size:13px;text-align:center;}
+
+  .debug-panel{background:#1e293b;border-radius:10px;padding:14px;margin-top:12px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#94a3b8;line-height:1.7;max-height:240px;overflow-y:auto;display:none;}
+  .debug-panel .ok{color:#4ade80;}.debug-panel .err{color:#f87171;}.debug-panel .warn{color:#fbbf24;}
+  .debug-toggle{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);background:none;border:1px solid var(--border);border-radius:5px;padding:4px 10px;cursor:pointer;margin-top:8px;display:none;}
+
+  footer{margin-top:20px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .fl{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);}
+  .fpill{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);border:1px solid var(--border);padding:3px 8px;border-radius:4px;}
+  ::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:#c4cad4;border-radius:3px;}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<header>
+  <div class="logo-area">
+    <div class="logo-icon">🛡️</div>
+    <div class="logo-text">
+      <h1>M365 Security Intelligence</h1>
+      <span>Live public feed · No login required</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="last-updated">Updated: <span id="ts">—</span></div>
+    <button class="refresh-btn" id="refBtn" onclick="loadAll()">
+      <span id="refIcon">⟳</span> Refresh
+    </button>
+  </div>
+</header>
+
+<div class="src-status" id="srcStatus"></div>
+
+<div class="tabs" id="tabs">
+  <div class="tab active" data-f="all"><span class="dot" style="background:#94a3b8"></span>All</div>
+  <div class="tab" data-f="security"><span class="dot" style="background:#dc2626"></span>Security</div>
+  <div class="tab" data-f="advisory"><span class="dot" style="background:#d97706"></span>Advisories</div>
+  <div class="tab" data-f="feature"><span class="dot" style="background:#0284c7"></span>Features</div>
+  <div class="tab" data-f="deprecation"><span class="dot" style="background:#d97706"></span>Deprecations</div>
+  <div class="tab" data-f="mvp"><span class="dot" style="background:#7c3aed"></span>MVP Blogs</div>
+  <div class="tab" data-f="community"><span class="dot" style="background:#94a3b8"></span>Community</div>
+</div>
+
+<div class="stat-bar">
+  <div class="stat-card"><div class="stat-icon">📰</div><div class="stat-info"><label>Total</label><div class="val" id="cTotal" style="color:var(--text)">—</div></div></div>
+  <div class="stat-card"><div class="stat-icon">🔴</div><div class="stat-info"><label>Security</label><div class="val" id="cSec" style="color:var(--danger)">—</div></div></div>
+  <div class="stat-card"><div class="stat-icon">🟡</div><div class="stat-info"><label>Advisories</label><div class="val" id="cAdv" style="color:var(--warn)">—</div></div></div>
+  <div class="stat-card"><div class="stat-icon">🔵</div><div class="stat-info"><label>Features</label><div class="val" id="cFeat" style="color:var(--accent)">—</div></div></div>
+  <div class="stat-card"><div class="stat-icon">🟣</div><div class="stat-info"><label>MVP Blogs</label><div class="val" id="cMVP" style="color:var(--purple)">—</div></div></div>
+  <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-info"><label>Community</label><div class="val" id="cComm" style="color:var(--muted)">—</div></div></div>
+</div>
+
+<div class="feed-grid">
+  <div>
+    <div class="section-label">Intelligence Feed</div>
+    <div id="feed"><div class="loading-state"><div class="ring"></div><p>Loading feeds…</p></div></div>
+    <button class="debug-toggle" id="dbgToggle" onclick="toggleDebug()">Show diagnostics</button>
+    <div class="debug-panel" id="dbgPanel"></div>
+  </div>
+  <div class="sidebar">
+    <div class="scard"><h3>⚡ Threat Landscape</h3><div id="threats"></div></div>
+    <div class="scard"><h3>✅ Admin Quick Checks</h3><div id="checklist"></div></div>
+    <div class="scard">
+      <h3>📡 Sources</h3>
+      <div class="src-section">
+        <div class="src-section-title">Microsoft Official</div>
+        <div class="src-item">🔐 <strong>Microsoft Security Blog</strong></div>
+        <div class="src-item">📋 <strong>MSRC</strong> — Security Response Centre</div>
+        <div class="src-item">🏢 <strong>MS Tech Community</strong></div>
+      </div>
+      <div class="src-section">
+        <div class="src-section-title">Government</div>
+        <div class="src-item">🛡️ <strong>CISA</strong> — US advisories</div>
+        <div class="src-item">🇬🇧 <strong>NCSC UK</strong> — UK advisories</div>
+      </div>
+      <div class="src-section">
+        <div class="src-section-title">MVP & Expert Blogs</div>
+        <div class="src-item">👤 <strong>Ru Campbell</strong> — campbell.scot</div>
+        <div class="src-item">👤 <strong>Nate Hutchinson</strong> — natehutchinson.co.uk</div>
+        <div class="src-item">👤 <strong>Rod Trent</strong> — rodtrent.substack.com</div>
+        <div class="src-item">👤 <strong>Rod Trent</strong> — Defender newsletter</div>
+        <div class="src-item">👤 <strong>Merill Fernando</strong> — entra.news</div>
+        <div class="src-item">👤 <strong>Practical365</strong> — practical365.com</div>
+      </div>
+      <div class="src-section">
+        <div class="src-section-title">Industry News</div>
+        <div class="src-item">📰 <strong>Petri.com</strong></div>
+        <div class="src-item">🔓 <strong>BleepingComputer</strong></div>
+      </div>
+      <div class="src-section">
+        <div class="src-section-title">Community</div>
+        <div class="src-item">🧑‍💻 <strong>r/sysadmin</strong>, <strong>r/Office365</strong>, <strong>r/msp</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span class="fl">Sources:</span>
+  <span class="fpill">Microsoft Official</span><span class="fpill">CISA</span><span class="fpill">NCSC UK</span>
+  <span class="fpill">Ru Campbell</span><span class="fpill">Nate Hutchinson</span><span class="fpill">Rod Trent</span>
+  <span class="fpill">Merill Fernando</span><span class="fpill">Practical365</span><span class="fpill">Petri</span>
+  <span class="fpill">BleepingComputer</span><span class="fpill">Reddit</span>
+</footer>
+</div>
+
+<script>
+// ─── Proxies (tried in order until one works per feed) ─────────────────────
+// We proxy the raw RSS/XML through a CORS proxy, then parse it ourselves.
+// Three independent proxies for resilience.
+const PROXIES = [
+  url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+  url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+  url => `https://thingproxy.freeboard.io/fetch/${url}`,
+];
+
+// ─── Feed definitions ──────────────────────────────────────────────────────
+const FEEDS = [
+  // Official Microsoft RSS (standard XML)
+  { id:'mssec',     label:'MS Security Blog',      group:'Official',   url:'https://www.microsoft.com/en-us/security/blog/feed/',                                                                          type:'rss', baseTags:['microsoft','security'] },
+  { id:'msrc',      label:'MSRC',                  group:'Official',   url:'https://msrc.microsoft.com/blog/feed',                                                                                         type:'rss', baseTags:['microsoft','advisory'] },
+  { id:'techcomm',  label:'MS Tech Community',     group:'Official',   url:'https://techcommunity.microsoft.com/plugins/custom/microsoft/o365/rss-board-thread?board.id=MicrosoftSecurityandCompliance',   type:'rss', baseTags:['microsoft','feature'] },
+  // Government
+  { id:'cisa',      label:'CISA',                  group:'Gov',        url:'https://www.cisa.gov/cybersecurity-advisories/all.xml',                                                                        type:'rss', baseTags:['cisa','advisory'] },
+  { id:'ncsc',      label:'NCSC UK',               group:'Gov',        url:'https://www.ncsc.gov.uk/api/1/services/v1/report.rss',                                                                         type:'rss', baseTags:['ncsc','advisory'] },
+  // MVP blogs (WordPress / Substack all emit standard RSS)
+  { id:'campbell',  label:'Ru Campbell',           group:'MVP',        url:'https://campbell.scot/feed',                                                                                                   type:'rss', baseTags:['mvp','microsoft'] },
+  { id:'nate',      label:'Nate Hutchinson',       group:'MVP',        url:'https://natehutchinson.co.uk/feed',                                                                                            type:'rss', baseTags:['mvp','microsoft'] },
+  { id:'rodtrent',  label:'Rod Trent Blog',        group:'MVP',        url:'https://rodtrent.substack.com/feed',                                                                                           type:'rss', baseTags:['mvp','microsoft','security'] },
+  { id:'msdefender',label:'Rod Trent — Defender',  group:'MVP',        url:'https://microsoftdefender.substack.com/feed',                                                                                  type:'rss', baseTags:['mvp','microsoft','security'] },
+  { id:'entra',     label:'Entra.News',            group:'MVP',        url:'https://entra.news/feed',                                                                                                      type:'rss', baseTags:['mvp','microsoft'] },
+  { id:'p365',      label:'Practical365',          group:'MVP',        url:'https://practical365.com/blog/feed',                                                                                           type:'rss', baseTags:['mvp','microsoft'] },
+  // Industry news
+  { id:'petri',     label:'Petri.com',             group:'News',       url:'https://petri.com/category/microsoft-365/feed',                                                                                type:'rss', baseTags:['news','microsoft'] },
+  { id:'bleeping',  label:'BleepingComputer',      group:'News',       url:'https://www.bleepingcomputer.com/feed/',                                                                                       type:'rss', baseTags:['news','security'] },
+  // Reddit — JSON API, only needs CORS proxy (no XML parsing)
+  { id:'sysadmin',  label:'r/sysadmin',            group:'Community',  url:'https://www.reddit.com/r/sysadmin/search.json?q=microsoft+365+OR+azure+AD+OR+entra&sort=new&limit=12&restrict_sr=1',          type:'reddit', baseTags:['reddit','community'] },
+  { id:'o365',      label:'r/Office365',           group:'Community',  url:'https://www.reddit.com/r/Office365/new.json?limit=12',                                                                         type:'reddit', baseTags:['reddit','community'] },
+  { id:'msp',       label:'r/msp',                 group:'Community',  url:'https://www.reddit.com/r/msp/search.json?q=microsoft+365+security&sort=new&limit=10&restrict_sr=1',                           type:'reddit', baseTags:['reddit','community'] },
+];
+
+const THREATS = [
+  {name:'Phishing / BEC',           score:91, color:'#dc2626'},
+  {name:'OAuth & App Consent Abuse', score:78, color:'#d97706'},
+  {name:'Credential Stuffing',       score:70, color:'#0284c7'},
+  {name:'MFA Fatigue / AiTM',        score:65, color:'#7c3aed'},
+  {name:'Ransomware via M365',        score:58, color:'#059669'},
+  {name:'Insider / Data Exfil',       score:44, color:'#64748b'},
+];
+
+const CHECKLIST = [
+  {s:'action', t:'Review Secure Score in Defender portal — aim for 70%+'},
+  {s:'warn',   t:'Audit Conditional Access for gaps, especially legacy auth'},
+  {s:'action', t:'Check Message Center for deprecation & change notices'},
+  {s:'info',   t:'Confirm MFA enforced on all admin & privileged accounts'},
+  {s:'warn',   t:'Review guest & external access expiry in Entra ID'},
+  {s:'action', t:'Verify Defender for Endpoint onboarding coverage'},
+  {s:'info',   t:'Audit OAuth app consent grants for overprivileged apps'},
+  {s:'action', t:'Review Purview DLP policies for data leaving the tenant'},
+];
+
+// ─── State ─────────────────────────────────────────────────────────────────
+let allItems = [], activeFilter = 'all', dbgLines = [];
+function log(t, m){ dbgLines.push(`<span class="${t}">[${t.toUpperCase()}]</span> ${escHtml(m)}`); }
+
+// ─── Classification ────────────────────────────────────────────────────────
+const W_SEC  = ['vulnerab','cve-','exploit','attack','breach','malware','ransomware','phish','threat','zero-day','zero day','hack','compromis','incident','backdoor','trojan'];
+const W_DEP  = ['deprecat','retire','end of support','end-of-life','eol','sunset','discontinue','removed','legacy','decommission'];
+const W_FEAT = ['new feature','launch','introduc','generally available','public preview','ga ','announc','release notes','roadmap','enhanc','now available','rolling out'];
+
+function classify(title, desc){
+  const t = (title+' '+desc).toLowerCase();
+  if(W_DEP.some(w=>t.includes(w)))  return 'deprecation';
+  if(W_SEC.some(w=>t.includes(w)))  return 'security';
+  if(W_FEAT.some(w=>t.includes(w))) return 'feature';
+  return null;
+}
+
+function cardClass(tags){
+  if(tags.includes('cisa')||tags.includes('ncsc')||tags.includes('advisory')) return 'c-advisory';
+  if(tags.includes('security'))    return 'c-security';
+  if(tags.includes('deprecation')) return 'c-warn';
+  if(tags.includes('feature'))     return 'c-feature';
+  if(tags.includes('mvp'))         return 'c-mvp';
+  if(tags.includes('community'))   return 'c-community';
+  if(tags.includes('microsoft'))   return 'c-microsoft';
+  return 'c-default';
+}
+
+// ─── XML RSS parser (runs in browser, no libraries needed) ─────────────────
+function parseRSS(xmlText, feed){
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(xmlText, 'text/xml');
+  const parseErr = doc.querySelector('parsererror');
+  if(parseErr) throw new Error('XML parse error: ' + parseErr.textContent.slice(0,80));
+
+  // Support both RSS <item> and Atom <entry>
+  const isAtom = doc.querySelector('feed') !== null;
+  const items  = isAtom
+    ? [...doc.querySelectorAll('entry')].slice(0,12)
+    : [...doc.querySelectorAll('item')].slice(0,12);
+
+  if(!items.length) throw new Error('No items in feed');
+
+  return items.map(item => {
+    const txt = sel => item.querySelector(sel)?.textContent?.trim() || '';
+    const title   = txt('title') || 'Untitled';
+    const link    = isAtom
+      ? (item.querySelector('link[rel="alternate"]')?.getAttribute('href') || item.querySelector('link')?.getAttribute('href') || txt('id'))
+      : (txt('link') || txt('guid'));
+    const rawDesc = (txt('description') || txt('content') || txt('summary') || '').replace(/<[^>]+>/g,'').replace(/&[a-z]+;/gi,' ').replace(/\s+/g,' ').trim();
+    const summary = rawDesc.length > 260 ? rawDesc.slice(0,260)+'…' : rawDesc;
+    const pubRaw  = txt('pubDate') || txt('published') || txt('updated') || '';
+    const date    = pubRaw ? new Date(pubRaw).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : '';
+    const extra   = classify(title, summary);
+    const tags    = extra ? [...new Set([...feed.baseTags, extra])] : [...feed.baseTags];
+    return { title, link: link||'', summary: summary||'No description.', date, source: feed.label, tags };
+  });
+}
+
+function parseReddit(jsonText, feed){
+  let data;
+  try { data = JSON.parse(jsonText); } catch { throw new Error('Invalid JSON from Reddit'); }
+  const posts = data?.data?.children || [];
+  if(!posts.length) throw new Error('Empty Reddit response');
+  return posts.slice(0,10).map(p => {
+    const d     = p.data || {};
+    const title = d.title || 'Untitled';
+    const link  = d.permalink ? `https://reddit.com${d.permalink}` : '';
+    const raw   = (d.selftext||'').replace(/\s+/g,' ').trim();
+    const summary = raw ? raw.slice(0,220)+'…' : 'Community discussion — click to read.';
+    const date  = d.created_utc ? new Date(d.created_utc*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : '';
+    const extra = classify(title, summary);
+    const tags  = extra ? [...new Set([...feed.baseTags, extra])] : [...feed.baseTags];
+    return { title, link, summary, date, source: feed.label, tags };
+  });
+}
+
+// ─── Fetch with proxy fallback ─────────────────────────────────────────────
+async function fetchWithFallback(feed){
+  const errors = [];
+  for(const makeUrl of PROXIES){
+    const proxyUrl = makeUrl(feed.url);
+    try {
+      const res = await fetch(proxyUrl, { signal: AbortSignal.timeout(12000) });
+      if(!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      if(!text || text.length < 50) throw new Error('Empty response');
+      // Detect content type
+      const isJson = text.trimStart().startsWith('{') || text.trimStart().startsWith('[');
+      if(feed.type === 'reddit') {
+        if(!isJson) throw new Error('Expected JSON for Reddit');
+        return parseReddit(text, feed);
+      } else {
+        if(isJson) {
+          // Some proxies wrap in JSON — try to unwrap
+          const wrapped = JSON.parse(text);
+          const inner = wrapped.contents || wrapped.body || wrapped.data || text;
+          if(typeof inner === 'string' && inner.includes('<')) return parseRSS(inner, feed);
+          throw new Error('JSON wrapper without XML contents');
+        }
+        return parseRSS(text, feed);
+      }
+    } catch(e){
+      errors.push(`${proxyUrl.slice(0,40)}…: ${e.message}`);
+    }
+  }
+  throw new Error('All proxies failed: ' + errors.join(' | '));
+}
+
+// ─── Badges ────────────────────────────────────────────────────────────────
+const GROUP_ICONS = { Official:'🏢', Gov:'🛡️', MVP:'👤', News:'📰', Community:'👥' };
+function initBadges(){
+  let html = '', lastGroup = null;
+  for(const f of FEEDS){
+    if(f.group !== lastGroup){
+      if(lastGroup) html += '<span style="width:6px;display:inline-block"></span>';
+      html += `<span class="src-group-sep">${GROUP_ICONS[f.group]||''} ${f.group}</span>`;
+      lastGroup = f.group;
+    }
+    html += `<div class="sbadge loading" id="b-${f.id}"><span class="dot"></span>${f.label}</div>`;
+  }
+  document.getElementById('srcStatus').innerHTML = html;
+}
+function setBadge(id, state){ const el=document.getElementById('b-'+id); if(el) el.className=`sbadge ${state}`; }
+
+// ─── Render ────────────────────────────────────────────────────────────────
+function escHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+const KNOWN = ['security','advisory','feature','deprecation','community','mvp','microsoft','cisa','ncsc','reddit','news'];
+function tagHtml(t){ return `<span class="tag ${KNOWN.includes(t)?'t-'+t:'t-default'}">${t}</span>`; }
+
+function renderFeed(){
+  const el = document.getElementById('feed');
+  const items = activeFilter==='all' ? allItems : allItems.filter(i=>i.tags.includes(activeFilter));
+  if(!items.length){ el.innerHTML=`<div class="empty">No items for this filter.</div>`; return; }
+  el.innerHTML = items.map((item,idx) => `
+    <div class="card ${cardClass(item.tags)}" style="animation-delay:${Math.min(idx,20)*.03}s">
+      <div class="card-tags">${[...new Set(item.tags)].map(tagHtml).join('')}</div>
+      <div class="card-header">
+        <div class="card-title">${escHtml(item.title)}</div>
+        <span class="card-source">${escHtml(item.source)}</span>
+      </div>
+      <div class="card-body">${escHtml(item.summary)}</div>
+      <div class="card-foot">
+        ${item.link?`<a class="card-link" href="${item.link}" target="_blank" rel="noopener">Read more →</a>`:'<span></span>'}
+        <span class="card-date">${item.date}</span>
+      </div>
+    </div>`).join('');
+}
+
+function updateStats(){
+  const has = t => allItems.filter(i=>i.tags.includes(t)).length;
+  document.getElementById('cTotal').textContent = allItems.length;
+  document.getElementById('cSec').textContent   = has('security');
+  document.getElementById('cAdv').textContent   = has('advisory')+has('cisa')+has('ncsc');
+  document.getElementById('cFeat').textContent  = has('feature');
+  document.getElementById('cMVP').textContent   = has('mvp');
+  document.getElementById('cComm').textContent  = has('community');
+}
+
+function renderThreats(){
+  document.getElementById('threats').innerHTML = THREATS.map(t=>`
+    <div class="threat-item">
+      <div class="threat-bw">
+        <div class="threat-name">${t.name}</div>
+        <div class="threat-bar"><div class="threat-fill" style="width:${t.score}%;background:${t.color}"></div></div>
+      </div>
+      <div class="threat-val">${t.score}%</div>
+    </div>`).join('');
+}
+
+function renderChecklist(){
+  const icons={action:'🔧',warn:'⚠️',done:'✅',info:'ℹ️'};
+  document.getElementById('checklist').innerHTML = CHECKLIST.map(c=>
+    `<div class="chk"><span style="flex-shrink:0">${icons[c.s]||'🔵'}</span><span>${c.t}</span></div>`
+  ).join('');
+}
+
+function toggleDebug(){
+  const p=document.getElementById('dbgPanel'), b=document.getElementById('dbgToggle');
+  const show = p.style.display!=='block';
+  p.style.display=show?'block':'none';
+  b.textContent=show?'Hide diagnostics':'Show diagnostics';
+}
+
+document.getElementById('tabs').addEventListener('click', e=>{
+  const tab=e.target.closest('.tab'); if(!tab) return;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  tab.classList.add('active');
+  activeFilter=tab.dataset.f;
+  renderFeed();
+});
+
+// ─── Main load ─────────────────────────────────────────────────────────────
+async function loadAll(){
+  const btn=document.getElementById('refBtn'), icon=document.getElementById('refIcon');
+  btn.disabled=true; icon.classList.add('spin');
+  allItems=[]; dbgLines=[];
+  document.getElementById('dbgPanel').style.display='none';
+  document.getElementById('feed').innerHTML=`<div class="loading-state"><div class="ring"></div><p>Fetching ${FEEDS.length} sources…</p></div>`;
+
+  initBadges(); renderThreats(); renderChecklist();
+
+  await Promise.allSettled(FEEDS.map(async feed=>{
+    try{
+      log('warn', `Fetching ${feed.label}…`);
+      const items = await fetchWithFallback(feed);
+      allItems.push(...items);
+      setBadge(feed.id,'ok');
+      log('ok', `${feed.label} → ${items.length} items`);
+    } catch(e){
+      setBadge(feed.id,'err');
+      log('err', `${feed.label}: ${e.message}`);
+    }
+  }));
+
+  allItems.sort((a,b)=>{
+    const da=a.date?new Date(a.date):new Date(0);
+    const db=b.date?new Date(b.date):new Date(0);
+    return db-da;
+  });
+
+  updateStats(); renderFeed();
+
+  document.getElementById('dbgPanel').innerHTML=dbgLines.join('<br>');
+  document.getElementById('dbgToggle').style.display='inline-block';
+  document.getElementById('ts').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  btn.disabled=false; icon.classList.remove('spin');
+}
+
+loadAll();
+</script>
+</body>
+</html>
