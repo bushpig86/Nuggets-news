@@ -48,6 +48,33 @@
   .tab.active{background:var(--surface);border-color:var(--border-h);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.05);}
   .tab .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:middle;}
 
+  /* Date range filter */
+  .date-filter{display:flex;align-items:center;gap:8px;margin-bottom:18px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 14px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  .date-filter label{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;white-space:nowrap;}
+  .date-filter input[type=date]{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:5px 9px;cursor:pointer;outline:none;transition:border-color .18s;}
+  .date-filter input[type=date]:focus{border-color:var(--accent);}
+  .date-sep{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--dim);}
+  .date-preset{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:4px 9px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .18s;white-space:nowrap;}
+  .date-preset:hover{border-color:var(--border-h);color:var(--text);background:var(--surface2);}
+  .date-preset.active{background:var(--surface2);border-color:var(--border-h);color:var(--text);}
+  .date-clear{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:4px 9px;border-radius:5px;border:1px solid transparent;background:transparent;color:var(--danger);cursor:pointer;margin-left:auto;}
+  .date-clear:hover{border-color:#fecaca;background:#fef2f2;}
+  .date-count{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);margin-left:4px;}
+
+  /* Clickable source links */
+  .src-link{color:var(--accent);text-decoration:none;font-weight:600;}
+  .src-link:hover{color:var(--accent2);text-decoration:underline;}
+
+  /* Technology filter */
+  .tech-filter{display:flex;align-items:center;gap:6px;margin-bottom:18px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 14px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  .tech-filter-label{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;white-space:nowrap;margin-right:2px;}
+  .tech-chip{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:4px 10px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .18s;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;}
+  .tech-chip:hover{border-color:var(--border-h);color:var(--text);background:var(--surface2);}
+  .tech-chip.active{color:#fff;border-color:transparent;}
+  .tech-chip .chip-icon{font-size:11px;}
+  .tech-clear{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:4px 9px;border-radius:5px;border:1px solid transparent;background:transparent;color:var(--danger);cursor:pointer;margin-left:auto;display:none;}
+  .tech-clear:hover{border-color:#fecaca;background:#fef2f2;}
+
   .stat-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:20px;}
   .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 15px;display:flex;align-items:center;gap:10px;box-shadow:0 1px 3px rgba(0,0,0,.04);transition:border-color .2s,box-shadow .2s;}
   .stat-card:hover{border-color:var(--border-h);box-shadow:0 3px 8px rgba(0,0,0,.07);}
@@ -159,6 +186,39 @@
   <div class="tab" data-f="community"><span class="dot" style="background:#94a3b8"></span>Community</div>
 </div>
 
+<div class="date-filter" id="dateFilter">
+  <label>From</label>
+  <input type="date" id="dateFrom" onchange="applyDateFilter()"/>
+  <span class="date-sep">→</span>
+  <label>To</label>
+  <input type="date" id="dateTo" onchange="applyDateFilter()"/>
+  <span style="width:8px"></span>
+  <button class="date-preset active" data-preset="all"    onclick="setPreset(this,'all')">All time</button>
+  <button class="date-preset"        data-preset="today"  onclick="setPreset(this,'today')">Today</button>
+  <button class="date-preset"        data-preset="week"   onclick="setPreset(this,'week')">7 days</button>
+  <button class="date-preset"        data-preset="month"  onclick="setPreset(this,'month')">30 days</button>
+  <button class="date-preset"        data-preset="90"     onclick="setPreset(this,'90')">90 days</button>
+  <button class="date-clear" id="dateClearBtn" onclick="clearDates()" style="display:none">✕ Clear</button>
+  <span class="date-count" id="dateCount"></span>
+</div>
+
+<div class="tech-filter" id="techFilter">
+  <span class="tech-filter-label">🔬 Technology</span>
+  <button class="tech-chip" data-tech="defender"   onclick="toggleTech(this)" style="--chip-color:#dc2626"><span class="chip-icon">🛡️</span>Defender</button>
+  <button class="tech-chip" data-tech="entra"      onclick="toggleTech(this)" style="--chip-color:#0284c7"><span class="chip-icon">🔑</span>Entra ID / IAM</button>
+  <button class="tech-chip" data-tech="purview"    onclick="toggleTech(this)" style="--chip-color:#7c3aed"><span class="chip-icon">📋</span>Purview</button>
+  <button class="tech-chip" data-tech="intune"     onclick="toggleTech(this)" style="--chip-color:#059669"><span class="chip-icon">💻</span>Intune / MEM</button>
+  <button class="tech-chip" data-tech="sentinel"   onclick="toggleTech(this)" style="--chip-color:#0369a1"><span class="chip-icon">🔭</span>Sentinel</button>
+  <button class="tech-chip" data-tech="teams"      onclick="toggleTech(this)" style="--chip-color:#6d28d9"><span class="chip-icon">💬</span>Teams</button>
+  <button class="tech-chip" data-tech="exchange"   onclick="toggleTech(this)" style="--chip-color:#b45309"><span class="chip-icon">📧</span>Exchange</button>
+  <button class="tech-chip" data-tech="sharepoint" onclick="toggleTech(this)" style="--chip-color:#047857"><span class="chip-icon">📁</span>SharePoint</button>
+  <button class="tech-chip" data-tech="copilot"    onclick="toggleTech(this)" style="--chip-color:#7c3aed"><span class="chip-icon">🤖</span>Copilot</button>
+  <button class="tech-chip" data-tech="conditional_access" onclick="toggleTech(this)" style="--chip-color:#0284c7"><span class="chip-icon">🚦</span>Conditional Access</button>
+  <button class="tech-chip" data-tech="mfa"        onclick="toggleTech(this)" style="--chip-color:#dc2626"><span class="chip-icon">🔐</span>MFA</button>
+  <button class="tech-chip" data-tech="dlp"        onclick="toggleTech(this)" style="--chip-color:#b45309"><span class="chip-icon">🔒</span>DLP</button>
+  <button class="tech-clear" id="techClearBtn" onclick="clearTech()">✕ Clear</button>
+</div>
+
 <div class="stat-bar">
   <div class="stat-card"><div class="stat-icon">📰</div><div class="stat-info"><label>Total</label><div class="val" id="cTotal" style="color:var(--text)">—</div></div></div>
   <div class="stat-card"><div class="stat-icon">🔴</div><div class="stat-info"><label>Security</label><div class="val" id="cSec" style="color:var(--danger)">—</div></div></div>
@@ -180,35 +240,7 @@
     <div class="scard"><h3>✅ Admin Quick Checks</h3><div id="checklist"></div></div>
     <div class="scard">
       <h3>📡 Sources</h3>
-      <div class="src-section">
-        <div class="src-section-title">Microsoft Official</div>
-        <div class="src-item">🔐 <strong>Microsoft Security Blog</strong></div>
-        <div class="src-item">📋 <strong>MSRC</strong> — Security Response Centre</div>
-        <div class="src-item">🏢 <strong>MS Tech Community</strong></div>
-      </div>
-      <div class="src-section">
-        <div class="src-section-title">Government</div>
-        <div class="src-item">🛡️ <strong>CISA</strong> — US advisories</div>
-        <div class="src-item">🇬🇧 <strong>NCSC UK</strong> — UK advisories</div>
-      </div>
-      <div class="src-section">
-        <div class="src-section-title">MVP & Expert Blogs</div>
-        <div class="src-item">👤 <strong>Ru Campbell</strong> — campbell.scot</div>
-        <div class="src-item">👤 <strong>Nate Hutchinson</strong> — natehutchinson.co.uk</div>
-        <div class="src-item">👤 <strong>Rod Trent</strong> — rodtrent.substack.com</div>
-        <div class="src-item">👤 <strong>Rod Trent</strong> — Defender newsletter</div>
-        <div class="src-item">👤 <strong>Merill Fernando</strong> — entra.news</div>
-        <div class="src-item">👤 <strong>Practical365</strong> — practical365.com</div>
-      </div>
-      <div class="src-section">
-        <div class="src-section-title">Industry News</div>
-        <div class="src-item">📰 <strong>Petri.com</strong></div>
-        <div class="src-item">🔓 <strong>BleepingComputer</strong></div>
-      </div>
-      <div class="src-section">
-        <div class="src-section-title">Community</div>
-        <div class="src-item">🧑‍💻 <strong>r/sysadmin</strong>, <strong>r/Office365</strong>, <strong>r/msp</strong></div>
-      </div>
+      <div id="sourcesList"></div>
     </div>
   </div>
 </div>
@@ -234,23 +266,19 @@ const PROXIES = [
 
 // ─── Feed definitions ──────────────────────────────────────────────────────
 const FEEDS = [
-  // Official Microsoft RSS (standard XML)
-  { id:'mssec',     label:'MS Security Blog',      group:'Official',   url:'https://www.microsoft.com/en-us/security/blog/feed/',                                                                          type:'rss', baseTags:['microsoft','security'] },
-  { id:'msrc',      label:'MSRC',                  group:'Official',   url:'https://msrc.microsoft.com/blog/feed',                                                                                         type:'rss', baseTags:['microsoft','advisory'] },
-  { id:'techcomm',  label:'MS Tech Community',     group:'Official',   url:'https://techcommunity.microsoft.com/plugins/custom/microsoft/o365/rss-board-thread?board.id=MicrosoftSecurityandCompliance',   type:'rss', baseTags:['microsoft','feature'] },
-  // Government
-  { id:'cisa',      label:'CISA',                  group:'Gov',        url:'https://www.cisa.gov/cybersecurity-advisories/all.xml',                                                                        type:'rss', baseTags:['cisa','advisory'] },
-  { id:'ncsc',      label:'NCSC UK',               group:'Gov',        url:'https://www.ncsc.gov.uk/api/1/services/v1/report.rss',                                                                         type:'rss', baseTags:['ncsc','advisory'] },
-  // MVP blogs (WordPress / Substack all emit standard RSS)
-  { id:'campbell',  label:'Ru Campbell',           group:'MVP',        url:'https://campbell.scot/feed',                                                                                                   type:'rss', baseTags:['mvp','microsoft'] },
-  { id:'nate',      label:'Nate Hutchinson',       group:'MVP',        url:'https://natehutchinson.co.uk/feed',                                                                                            type:'rss', baseTags:['mvp','microsoft'] },
-  { id:'rodtrent',  label:'Rod Trent Blog',        group:'MVP',        url:'https://rodtrent.substack.com/feed',                                                                                           type:'rss', baseTags:['mvp','microsoft','security'] },
-  { id:'msdefender',label:'Rod Trent — Defender',  group:'MVP',        url:'https://microsoftdefender.substack.com/feed',                                                                                  type:'rss', baseTags:['mvp','microsoft','security'] },
-  { id:'entra',     label:'Entra.News',            group:'MVP',        url:'https://entra.news/feed',                                                                                                      type:'rss', baseTags:['mvp','microsoft'] },
-  { id:'p365',      label:'Practical365',          group:'MVP',        url:'https://practical365.com/blog/feed',                                                                                           type:'rss', baseTags:['mvp','microsoft'] },
-  // Industry news
-  { id:'petri',     label:'Petri.com',             group:'News',       url:'https://petri.com/category/microsoft-365/feed',                                                                                type:'rss', baseTags:['news','microsoft'] },
-  { id:'bleeping',  label:'BleepingComputer',      group:'News',       url:'https://www.bleepingcomputer.com/feed/',                                                                                       type:'rss', baseTags:['news','security'] },
+  { id:'mssec',     label:'MS Security Blog',     group:'Official', url:'https://www.microsoft.com/en-us/security/blog/feed/',                                                                        type:'rss', baseTags:['microsoft','security'],          home:'https://www.microsoft.com/en-us/security/blog/' },
+  { id:'msrc',      label:'MSRC',                 group:'Official', url:'https://msrc.microsoft.com/blog/feed',                                                                                       type:'rss', baseTags:['microsoft','advisory'],           home:'https://msrc.microsoft.com/blog/' },
+  { id:'techcomm',  label:'MS Tech Community',    group:'Official', url:'https://techcommunity.microsoft.com/plugins/custom/microsoft/o365/rss-board-thread?board.id=MicrosoftSecurityandCompliance',type:'rss', baseTags:['microsoft','feature'],            home:'https://techcommunity.microsoft.com/category/microsoft-security' },
+  { id:'cisa',      label:'CISA',                 group:'Gov',      url:'https://www.cisa.gov/cybersecurity-advisories/all.xml',                                                                      type:'rss', baseTags:['cisa','advisory'],                home:'https://www.cisa.gov/cybersecurity-advisories' },
+  { id:'ncsc',      label:'NCSC UK',              group:'Gov',      url:'https://www.ncsc.gov.uk/api/1/services/v1/report.rss',                                                                       type:'rss', baseTags:['ncsc','advisory'],                home:'https://www.ncsc.gov.uk/reports' },
+  { id:'campbell',  label:'Ru Campbell',          group:'MVP',      url:'https://campbell.scot/feed',                                                                                                 type:'rss', baseTags:['mvp','microsoft'],                home:'https://campbell.scot' },
+  { id:'nate',      label:'Nate Hutchinson',      group:'MVP',      url:'https://natehutchinson.co.uk/feed',                                                                                          type:'rss', baseTags:['mvp','microsoft'],                home:'https://natehutchinson.co.uk' },
+  { id:'rodtrent',  label:'Rod Trent Blog',       group:'MVP',      url:'https://rodtrent.substack.com/feed',                                                                                         type:'rss', baseTags:['mvp','microsoft','security'],     home:'https://rodtrent.substack.com' },
+  { id:'msdefender',label:'Rod Trent — Defender', group:'MVP',      url:'https://microsoftdefender.substack.com/feed',                                                                                type:'rss', baseTags:['mvp','microsoft','security'],     home:'https://microsoftdefender.substack.com' },
+  { id:'entra',     label:'Entra.News',           group:'MVP',      url:'https://entra.news/feed',                                                                                                    type:'rss', baseTags:['mvp','microsoft'],                home:'https://entra.news' },
+  { id:'p365',      label:'Practical365',         group:'MVP',      url:'https://practical365.com/blog/feed',                                                                                         type:'rss', baseTags:['mvp','microsoft'],                home:'https://practical365.com' },
+  { id:'petri',     label:'Petri.com',            group:'News',     url:'https://petri.com/category/microsoft-365/feed',                                                                              type:'rss', baseTags:['news','microsoft'],               home:'https://petri.com/category/microsoft-365/' },
+  { id:'bleeping',  label:'BleepingComputer',     group:'News',     url:'https://www.bleepingcomputer.com/feed/',                                                                                     type:'rss', baseTags:['news','security'],                home:'https://www.bleepingcomputer.com/tag/microsoft/' },
   // Reddit — JSON API, only needs CORS proxy (no XML parsing)
   { id:'sysadmin',  label:'r/sysadmin',            group:'Community',  url:'https://www.reddit.com/r/sysadmin/search.json?q=microsoft+365+OR+azure+AD+OR+entra&sort=new&limit=12&restrict_sr=1',          type:'reddit', baseTags:['reddit','community'] },
   { id:'o365',      label:'r/Office365',           group:'Community',  url:'https://www.reddit.com/r/Office365/new.json?limit=12',                                                                         type:'reddit', baseTags:['reddit','community'] },
@@ -278,7 +306,7 @@ const CHECKLIST = [
 ];
 
 // ─── State ─────────────────────────────────────────────────────────────────
-let allItems = [], activeFilter = 'all', dbgLines = [];
+let allItems = [], activeFilter = 'all', dbgLines = [], activeDateFrom = null, activeDateTo = null, activeTechs = new Set();
 function log(t, m){ dbgLines.push(`<span class="${t}">[${t.toUpperCase()}]</span> ${escHtml(m)}`); }
 
 // ─── Classification ────────────────────────────────────────────────────────
@@ -408,10 +436,60 @@ function escHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').r
 const KNOWN = ['security','advisory','feature','deprecation','community','mvp','microsoft','cisa','ncsc','reddit','news'];
 function tagHtml(t){ return `<span class="tag ${KNOWN.includes(t)?'t-'+t:'t-default'}">${t}</span>`; }
 
+// ─── Technology keyword map ────────────────────────────────────────────────
+const TECH_KEYWORDS = {
+  defender:          ['defender','mde','mdo','mdca','mdi','microsoft defender','xdr','edr','endpoint protection','antivirus','av '],
+  entra:             ['entra','azure ad','azuread','aad ','identity','iam','sso','single sign','saml','oauth','openid','pim','privileged identity','access management','b2b','b2c','external id'],
+  purview:           ['purview','compliance','dlp','data loss','information protection','mip','sensitivity label','retention','ediscovery','insider risk','communication compliance','audit log'],
+  intune:            ['intune','mem ','microsoft endpoint','mdm','mam','device management','autopilot','device compliance','configuration profile','endpoint manager'],
+  sentinel:          ['sentinel','siem','soar','log analytics','kql','kusto','workspace','playbook','analytic rule','hunting','watchlist','microsoft sentinel'],
+  teams:             ['teams','meeting','channel','chat','voice','calling','teams admin','teams policy'],
+  exchange:          ['exchange','exo ','exchange online','mailbox','email security','mail flow','transport rule','anti-spam','anti-phish','safe links','safe attachments','dkim','dmarc','spf'],
+  sharepoint:        ['sharepoint','spo ','onedrive','document library','site collection','sharing'],
+  copilot:           ['copilot','security copilot','m365 copilot','copilot for','ai assistant','gpt','generative ai'],
+  conditional_access:['conditional access','ca policy','named location','sign-in risk','device compliance','mfa required','block legacy','access policy'],
+  mfa:               ['mfa','multi-factor','authenticator','passwordless','fido','passkey','authentication method','number matching','push notification fatigue'],
+  dlp:               ['dlp','data loss prevention','sensitive information','content inspection','endpoint dlp','teams dlp'],
+};
+
+function itemMatchesTech(item, tech){
+  const haystack = (item.title + ' ' + item.summary).toLowerCase();
+  return (TECH_KEYWORDS[tech] || []).some(kw => haystack.includes(kw));
+}
+
+function getDateMs(item){
+  if(!item.date) return null;
+  const d = new Date(item.date);
+  return isNaN(d) ? null : d.getTime();
+}
+
 function renderFeed(){
   const el = document.getElementById('feed');
-  const items = activeFilter==='all' ? allItems : allItems.filter(i=>i.tags.includes(activeFilter));
-  if(!items.length){ el.innerHTML=`<div class="empty">No items for this filter.</div>`; return; }
+  let items = activeFilter==='all' ? allItems : allItems.filter(i=>i.tags.includes(activeFilter));
+  // Apply date range
+  if(activeDateFrom || activeDateTo){
+    items = items.filter(i=>{
+      const ms = getDateMs(i);
+      if(ms === null) return false;
+      if(activeDateFrom && ms < activeDateFrom) return false;
+      if(activeDateTo   && ms > activeDateTo)   return false;
+      return true;
+    });
+    document.getElementById('dateCount').textContent = `${items.length} result${items.length!==1?'s':''}`;
+    document.getElementById('dateClearBtn').style.display = 'inline-block';
+  } else {
+    document.getElementById('dateCount').textContent = '';
+    document.getElementById('dateClearBtn').style.display = 'none';
+  }
+  // Apply technology filter (multi-select OR logic)
+  if(activeTechs.size > 0){
+    items = items.filter(i => [...activeTechs].some(t => itemMatchesTech(i, t)));
+    document.getElementById('techClearBtn').style.display = 'inline-block';
+    // Highlight matched tech chip counts inline
+  } else {
+    document.getElementById('techClearBtn').style.display = 'none';
+  }
+  if(!items.length){ el.innerHTML=`<div class="empty">No items match the selected filters.</div>`; return; }
   el.innerHTML = items.map((item,idx) => `
     <div class="card ${cardClass(item.tags)}" style="animation-delay:${Math.min(idx,20)*.03}s">
       <div class="card-tags">${[...new Set(item.tags)].map(tagHtml).join('')}</div>
@@ -470,6 +548,100 @@ document.getElementById('tabs').addEventListener('click', e=>{
   renderFeed();
 });
 
+// ─── Date filter ──────────────────────────────────────────────────────────────
+function applyDateFilter(){
+  const f = document.getElementById('dateFrom').value;
+  const t = document.getElementById('dateTo').value;
+  activeDateFrom = f ? new Date(f).getTime() : null;
+  // dateTo: end of that day
+  activeDateTo   = t ? new Date(t + 'T23:59:59').getTime() : null;
+  // Clear active preset
+  document.querySelectorAll('.date-preset').forEach(b=>b.classList.remove('active'));
+  renderFeed();
+}
+
+function setPreset(btn, preset){
+  document.querySelectorAll('.date-preset').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const now = new Date();
+  const start = new Date();
+  if(preset === 'all'){
+    activeDateFrom = null; activeDateTo = null;
+    document.getElementById('dateFrom').value = '';
+    document.getElementById('dateTo').value = '';
+  } else {
+    const days = preset==='today'?0 : preset==='week'?7 : preset==='month'?30 : 90;
+    start.setDate(now.getDate() - days);
+    start.setHours(0,0,0,0);
+    activeDateFrom = start.getTime();
+    activeDateTo   = null;
+    document.getElementById('dateFrom').value = start.toISOString().slice(0,10);
+    document.getElementById('dateTo').value = '';
+  }
+  renderFeed();
+}
+
+function clearDates(){
+  activeDateFrom = null; activeDateTo = null;
+  document.getElementById('dateFrom').value = '';
+  document.getElementById('dateTo').value = '';
+  document.querySelectorAll('.date-preset').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.date-preset[data-preset="all"]').classList.add('active');
+  renderFeed();
+}
+
+// ─── Technology filter functions ─────────────────────────────────────────────
+function toggleTech(btn){
+  const tech = btn.dataset.tech;
+  if(activeTechs.has(tech)){
+    activeTechs.delete(tech);
+    btn.classList.remove('active');
+    btn.style.background = '';
+    btn.style.borderColor = '';
+    btn.style.color = '';
+  } else {
+    activeTechs.add(tech);
+    btn.classList.add('active');
+    const col = btn.style.getPropertyValue('--chip-color');
+    btn.style.background = col;
+    btn.style.borderColor = col;
+    btn.style.color = '#fff';
+  }
+  document.getElementById('techClearBtn').style.display = activeTechs.size > 0 ? 'inline-block' : 'none';
+  renderFeed();
+}
+
+function clearTech(){
+  activeTechs.clear();
+  document.querySelectorAll('.tech-chip').forEach(b=>{
+    b.classList.remove('active');
+    b.style.background = '';
+    b.style.borderColor = '';
+    b.style.color = '';
+  });
+  document.getElementById('techClearBtn').style.display = 'none';
+  renderFeed();
+}
+
+// ─── Render sources list (with clickable links) ────────────────────────────
+function renderSources(){
+  const groups = {};
+  for(const f of FEEDS){
+    if(!groups[f.group]) groups[f.group] = [];
+    groups[f.group].push(f);
+  }
+  const groupIcons = { Official:'🏢', Gov:'🛡️', MVP:'👤', News:'📰', Community:'👥' };
+  let html = '';
+  for(const [group, feeds] of Object.entries(groups)){
+    html += `<div class="src-section"><div class="src-section-title">${groupIcons[group]||''} ${group}</div>`;
+    for(const f of feeds){
+      html += `<div class="src-item"><a class="src-link" href="${f.home}" target="_blank" rel="noopener">${f.label}</a></div>`;
+    }
+    html += `</div>`;
+  }
+  document.getElementById('sourcesList').innerHTML = html;
+}
+
 // ─── Main load ─────────────────────────────────────────────────────────────
 async function loadAll(){
   const btn=document.getElementById('refBtn'), icon=document.getElementById('refIcon');
@@ -478,7 +650,7 @@ async function loadAll(){
   document.getElementById('dbgPanel').style.display='none';
   document.getElementById('feed').innerHTML=`<div class="loading-state"><div class="ring"></div><p>Fetching ${FEEDS.length} sources…</p></div>`;
 
-  initBadges(); renderThreats(); renderChecklist();
+  initBadges(); renderThreats(); renderChecklist(); renderSources();
 
   await Promise.allSettled(FEEDS.map(async feed=>{
     try{
